@@ -4,12 +4,12 @@ This file provides guidance to Claude Code when working on the Vicu mobile app (
 
 ## Project Overview
 
-**Vicu** for Android and iOS - a task manager powered by [Vikunja](https://vikunja.io/) as the backend. Kotlin, Compose Multiplatform UI and Material 3, one codebase for both platforms: the screens, view models, sync engine and data layer are shared, and each platform adds its own pieces (see "iOS" below and `docs/ios.md`). It is the mobile companion to the Vicu desktop app (Electron + React + TypeScript) and the two apps ship together (2.1.0 here and desktop 2.0.1 at the time of writing). Both talk to the same Vikunja server and must interpret synced data the same way (see "Cross-app contract").
+**Vicu** for Android and iOS - a task manager powered by [Vikunja](https://vikunja.io/) as the backend. Kotlin, Compose Multiplatform UI and Material 3, one codebase for both platforms: the screens, view models, sync engine and data layer are shared, and each platform adds its own pieces (see "iOS" below and `docs/ios.md`). It is the mobile companion to the Vicu desktop app (Electron + React + TypeScript) and the two apps ship together (2.1.0 here and desktop 2.0.1 at the time of writing). Both talk to the same Vikunja server and must interpret synced data the same way (see "Cross-app contract"). The shipped version is `version.properties` at the repository root, not a number written here.
 
 **Design inspiration**: Things 3. Clean, minimal UI with generous whitespace, collapsible sections, circular animated checkboxes, and a prominent FAB (+) for quick task entry.
 
 ### Reference
-The desktop app is at `C:\Users\rendy\vscode\vicu`. Consult its source when you need implementation details not covered here. The shared documents (`docs/cross-app-semantics-v1.md`, `docs/description-format-v1.md`) and the fixtures in `test-fixtures/` are kept identical in both repos.
+The desktop checkout sits next to this repo as `../vicu`; `VICU_DESKTOP_DIR` points at it when it lives elsewhere, and `SharedContractIdentityTest` skips when neither resolves. Consult its source when you need implementation details not covered here. The shared documents (`docs/cross-app-semantics-v1.md`, `docs/description-format-v1.md`) and the fixtures in `test-fixtures/` are kept identical in both repos.
 
 ## Commands
 
@@ -52,7 +52,7 @@ Lint runs on `:app` (the shared module uses the AGP Kotlin Multiplatform library
 | App-only UI | Jetpack Compose BOM (widgets, tooling) | 2026.01.01 |
 | Navigation | Navigation Compose (JetBrains), type-safe `@Serializable` routes | 2.9.2 |
 | Back handling | Navigation Event (JetBrains), `NavigationBackHandler` | 1.1.0 |
-| DI | Koin (core, android, androidx-workmanager, compose) | 4.0.2 |
+| DI | Koin (core, android, androidx-workmanager, compose) | 4.2.2 |
 | Networking | Ktor client (OkHttp engine on Android, Darwin on iOS) | 3.0.1 |
 | Serialization | kotlinx-serialization-json | 1.11.0 |
 | Dates | kotlinx-datetime | 0.7.1 |

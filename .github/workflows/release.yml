@@ -23,6 +23,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The tag decides when the release happens; version.properties decides what version the
+      # artifacts carry. A forgotten bump otherwise re-publishes the previous versionCode under a
+      # new tag, which Play rejects (or silently re-uploads).
+      - name: Check the tag against version.properties
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          declared="$(sed -n 's/^versionName=//p' version.properties)"
+          if [ "$tag" != "$declared" ]; then
+            echo "Release tag $tag does not match versionName $declared; bump version.properties first." >&2
+            exit 1
+          fi
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:

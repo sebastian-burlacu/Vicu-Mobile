@@ -42,10 +42,12 @@ jobs:
 
       # compileCommonMainKotlinMetadata compiles the shared code without the Android classpath, so
       # an Android or JVM-only API in commonMain fails here, on every push, without a Mac.
+      # assembleRelease is built unsigned here (keystore.properties only exists in the release
+      # workflow), which is enough to fail a broken R8 rule or minify crash before a release ships.
       - name: Test, lint, check common code and build the debug APK
         run: |
           chmod +x gradlew
-          ./gradlew test lint :shared:compileCommonMainKotlinMetadata assembleDebug
+          ./gradlew test lint :shared:compileCommonMainKotlinMetadata assembleDebug :app:assembleRelease
 
       - name: Upload test and lint reports
         if: failure()

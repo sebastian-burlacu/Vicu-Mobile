@@ -585,7 +585,14 @@ class SyncEngine(
                     throw e
                 }
                 val responseEntity = with(taskMapper) { responseDto.toEntity() }
+                // The server has the task now, but the swap below is not atomic. Marking it first
+                // means a cancellation between the answer and the swap leaves the next run looking
+                // for the created task instead of creating a second copy of it.
+                if (tempIds != null && adopted == null) {
+                    withContext(NonCancellable) { tempIds.markCreateMaybeSent(tempId) }
+                }
                 adoptCreated(tempId, responseEntity, tempIdMap)
+                if (tempIds != null) withContext(NonCancellable) { tempIds.forgetCreateAttempts(tempId) }
 
                 var finalEntity = responseEntity
                 if (task.done) {

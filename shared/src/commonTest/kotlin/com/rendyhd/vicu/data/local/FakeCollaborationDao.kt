@@ -29,7 +29,7 @@ class FakeCollaborationDao : CollaborationDao {
         this.members.value = this.members.value.filter { (it.projectId to it.userId) !in keys } + members
     }
 
-    override suspend fun deleteMembersExcept(projectIds: List<Long>) {
+    override suspend fun deleteMembersExceptChunk(projectIds: List<Long>) {
         members.value = members.value.filter { it.projectId in projectIds }
     }
 

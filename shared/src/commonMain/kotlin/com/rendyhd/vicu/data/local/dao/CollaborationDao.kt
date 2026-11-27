@@ -34,9 +34,15 @@ interface CollaborationDao {
         if (members.isNotEmpty()) upsertMembers(members)
     }
 
-    /** Members of projects that are gone (deleted, or no longer shared with you). */
+    /** At most [MAX_SQL_ID_PARAMS] ids; callers use [deleteMembersExcept]. */
     @Query("DELETE FROM project_members WHERE projectId NOT IN (:projectIds)")
-    suspend fun deleteMembersExcept(projectIds: List<Long>)
+    suspend fun deleteMembersExceptChunk(projectIds: List<Long>)
+
+    /** Members of projects that are gone (deleted, or no longer shared with you). */
+    @Transaction
+    suspend fun deleteMembersExcept(projectIds: List<Long>) {
+        projectIds.sqlIdChunks().forEach { deleteMembersExceptChunk(it) }
+    }
 
     // --- Comment signals -----------------------------------------------------------------------
 
