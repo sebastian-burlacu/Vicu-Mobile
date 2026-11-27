@@ -226,7 +226,10 @@ listening only while a button is held. The microphone button turns it on and off
 - **Turns.** What the person says comes in turns. With local speech a turn ends at a pause of
   `speech.turn.end_of_turn_ms` after speech, once the phrases before the pause are transcribed.
   With the platform recogniser (3.6) a turn ends when the recogniser ends its utterance, or when
-  its words have not changed for `end_of_turn_ms`. A turn's words are sent at once.
+  its words have not changed for `end_of_turn_ms`. A turn's words are sent at once. The recogniser
+  is not stopped at that pause: it keeps listening, so the words said right after the pause are
+  heard (stopping it and waiting for its answer costs a third of a second of speech); they open the
+  next turn, without the words already sent.
 - **Interrupting.** When the person talks again (local speech: `speech.vad.min_speech_ms` of
   speech; platform recogniser: the first words) while the request sent for the previous turn has
   not finished, that request is cancelled and nothing of it is kept; its words and the new ones go

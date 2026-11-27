@@ -183,7 +183,7 @@ class OpenMicTest {
     }
 
     @Test
-    fun wordsThatStopChangingEndTheUtterance() = runTest {
+    fun wordsThatStopChangingEndTheTurnWithoutStoppingTheRecognizer() = runTest {
         val recognizer = FakeRecognizer()
         val listener = RecordingTurns()
         val mic = platformMic(recognizer, listener)
@@ -193,10 +193,49 @@ class OpenMicTest {
         assertEquals(0, recognizer.stops)
         advanceTimeBy(2)
         runCurrent()
-        // The recognizer is asked for its last words; they end the turn.
-        assertEquals(1, recognizer.stops)
-        recognizer.final("call mum")
+        // The turn goes out with the words heard so far; the recognizer is never stopped, so the
+        // microphone is still open when the person starts again.
         assertEquals(listOf("call mum"), listener.turns)
+        assertEquals(0, recognizer.stops)
+        assertEquals(1, recognizer.starts)
+        mic.stop()
+    }
+
+    @Test
+    fun wordsAfterThePauseOpenTheNextTurnWithoutRepeatingTheFirst() = runTest {
+        val recognizer = FakeRecognizer()
+        val listener = RecordingTurns()
+        val mic = platformMic(recognizer, listener)
+        recognizer.listener!!.onPartial("call mum")
+        advanceTimeBy(1_001)
+        runCurrent()
+        assertEquals(listOf("call mum"), listener.turns)
+        // The same recognizer utterance goes on: the words already turned are not said twice.
+        recognizer.listener!!.onPartial("call mum and dad")
+        // The words shown while talking carry on from what the last turn already took.
+        assertEquals(listOf("call mum", "and dad"), listener.words)
+        // Talking again starts a new speech, so a running request is interrupted (section 3.7).
+        assertEquals(2, listener.speechStarts)
+        advanceTimeBy(1_001)
+        runCurrent()
+        assertEquals(listOf("call mum", "and dad"), listener.turns)
+        mic.stop()
+    }
+
+    @Test
+    fun theRecognizersFinalAddsOnlyWordsThePauseHadNotTurned() = runTest {
+        val recognizer = FakeRecognizer()
+        val listener = RecordingTurns()
+        val mic = platformMic(recognizer, listener)
+        recognizer.listener!!.onPartial("buy milk")
+        advanceTimeBy(1_001)
+        runCurrent()
+        assertEquals(listOf("buy milk"), listener.turns)
+        recognizer.final("buy milk today")
+        assertEquals(listOf("buy milk", "today"), listener.turns)
+        runCurrent()
+        // The utterance ended: listening starts again for the next one.
+        assertEquals(2, recognizer.starts)
         mic.stop()
     }
 

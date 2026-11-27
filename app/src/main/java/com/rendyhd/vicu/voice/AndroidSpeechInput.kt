@@ -88,6 +88,8 @@ class AndroidSpeechInput(private val context: Context) : SpeechInput {
             .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
             // A short pause while thinking should not end the task (recognizers may ignore it).
+            // The open microphone ends a turn by itself, so a long silence here only buys time: the
+            // session stays open and the words after a thinking pause are still heard.
             .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, SILENCE_MS)
             .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, SILENCE_MS)
         try {
@@ -194,6 +196,6 @@ class AndroidSpeechInput(private val context: Context) : SpeechInput {
         const val TAG = "AndroidSpeechInput"
         const val PREFS = "speech_input"
         const val KEY_ASKED = "microphone_asked"
-        const val SILENCE_MS = 2_000L
+        const val SILENCE_MS = 4_000L
     }
 }

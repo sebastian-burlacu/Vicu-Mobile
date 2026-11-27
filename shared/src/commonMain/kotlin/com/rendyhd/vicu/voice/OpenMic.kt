@@ -254,7 +254,9 @@ internal class LocalOpenMic(
 /**
  * The open microphone with the platform recognizer, an utterance at a time: talking starts with the
  * first words, and an utterance ends when the recognizer ends it or when its words have not changed
- * for `end_of_turn_ms` (iOS never ends one by itself). Listening starts again after each.
+ * for `end_of_turn_ms` (iOS never ends one by itself). A pause does not stop the recognizer - it
+ * keeps listening, so the words said right after the pause are heard and open the next turn.
+ * Listening starts again when the recognizer ends an utterance.
  */
 internal class PlatformOpenMic(
     private val speech: SpeechInput,
@@ -266,6 +268,8 @@ internal class PlatformOpenMic(
     private var paused = false
     private var run = 0
     private var words = ""
+    /** The words of this utterance already handed to the listener; the recogniser keeps going past a turn. */
+    private var reported = ""
     private var talking = false
     private var quiet: Job? = null
     private var again: Job? = null
@@ -279,6 +283,7 @@ internal class PlatformOpenMic(
     private fun listen() {
         val mine = ++run
         words = ""
+        reported = ""
         talking = false
         speech.start(
             object : SpeechListener {
@@ -291,7 +296,7 @@ internal class PlatformOpenMic(
                     }
                     if (text != words) {
                         words = text
-                        listener.onWords(text)
+                        listener.onWords(rest(text))
                         waitForPause(mine)
                     }
                 }
@@ -312,20 +317,37 @@ internal class PlatformOpenMic(
         )
     }
 
-    /** No new words for `end_of_turn_ms`: the recognizer is asked for its last words (onFinal follows). */
+    /**
+     * No new words for `end_of_turn_ms`: the turn ends with what was heard. The recognizer is left
+     * running - stopping it and waiting for its final costs a third of a second before the next
+     * words are heard, and those words are the ones said right after the pause. What comes after
+     * the pause is the same utterance to the recognizer, so [reported] keeps it out of the next turn.
+     */
     private fun waitForPause(mine: Int) {
         quiet?.cancel()
         quiet = scope.launch {
             delay(settings.endOfTurnMs)
-            if (mine == run) speech.stop()
+            if (mine != run) return@launch
+            val text = rest(words)
+            if (text.isBlank()) return@launch
+            reported = words
+            // Talking again interrupts the request this turn started (section 3.7).
+            talking = false
+            listener.onTurn(text)
         }
     }
+
+    /** The words of [text] this utterance has not handed over yet. */
+    private fun rest(text: String): String =
+        if (reported.isNotEmpty() && text.startsWith(reported)) text.substring(reported.length).trim() else text
 
     private fun utteranceOver(text: String) {
         quiet?.cancel()
         run++
-        val spoke = talking || text.isNotBlank()
-        if (spoke) listener.onTurn(text.trim())
+        val heard = if (text.isNotBlank()) text else words
+        val spoke = talking || heard.isNotBlank()
+        val rest = rest(heard)
+        if (spoke && rest.isNotBlank()) listener.onTurn(rest.trim())
         if (!on || paused) return
         // After an utterance without words the recognizer gets a moment, so a fast failure does not spin.
         again = scope.launch {
