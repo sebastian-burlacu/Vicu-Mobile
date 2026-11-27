@@ -243,6 +243,36 @@ class RoutineArchiveTest {
     }
 
     @Test
+    fun `an existing prunedBefore past the latest completion still keeps the record it counts from`() {
+        val schedule = RoutineSchedule.AfterCompletion(intervalDays = 7, firstDueDate = "2024-01-01")
+        val lastDone = today.minus(100, DateTimeUnit.DAY)
+        // Pruned as a calendar routine up to 50 days ago, then switched to after_completion: the
+        // watermark now sits past the completion the schedule counts from.
+        val source = payload(
+            mapOf(
+                record(today.minus(200, DateTimeUnit.DAY)).let { it.key to it },
+                record(lastDone).let { it.key to it },
+                record(today.minus(10, DateTimeUnit.DAY), status = OccurrenceStatus.NOT_LOGGED).let { it.key to it },
+            ),
+            prunedBefore = today.minus(50, DateTimeUnit.DAY).toString(),
+            definition = definition(schedule),
+        )
+
+        val outcome = prune(source, budget = 1)
+
+        assertTrue(
+            outcome.payload.occurrences.values.any { it.scheduledDate == lastDone.toString() },
+            "the anchor stays in the main carrier, so the chore still advances",
+        )
+        assertEquals(
+            today.minus(50, DateTimeUnit.DAY).toString(),
+            outcome.payload.prunedBefore,
+            "the watermark never moves back",
+        )
+        assertEquals(listOf(today.minus(200, DateTimeUnit.DAY).toString()), outcome.archived.map { it.scheduledDate })
+    }
+
+    @Test
     fun `an after completion routine without a completion keeps firstDueDate however old`() {
         val schedule = RoutineSchedule.AfterCompletion(intervalDays = 7, firstDueDate = "2025-03-01")
         val skipped = (1..5).map { record(LocalDate(2025, 2, it), status = OccurrenceStatus.SKIPPED) } +

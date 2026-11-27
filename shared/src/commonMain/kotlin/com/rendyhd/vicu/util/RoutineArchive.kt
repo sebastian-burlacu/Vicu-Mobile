@@ -62,8 +62,10 @@ object RoutineArchive {
      * Moves history older than the rolling window out of a payload: cutoff = today - 400 days,
      * never earlier than the existing `prunedBefore`; while the JSON is over [budgetBytes] the
      * cutoff moves forward in 30-day steps. It never passes today, and for an after-completion
-     * routine never passes the latest completion (see [pruneCeiling]). `prunedBefore` only
-     * advances when something moved.
+     * routine never passes the latest completion (see [pruneCeiling]) - the ceiling wins even
+     * when the existing `prunedBefore` is already past it, so the record the schedule counts from
+     * stays in the main carrier. `prunedBefore` only advances when something moved, and never
+     * moves back.
      *
      * The caller writes `archived` to the archive first and the returned payload afterwards.
      */
@@ -80,7 +82,9 @@ object RoutineArchive {
         val scheduleCeiling = pruneCeiling(payload, deviceZone)
         val ceiling = if (scheduleCeiling != null && scheduleCeiling < todayText) scheduleCeiling else todayText
 
-        fun clamp(cutoff: String): String = maxOf(if (cutoff > ceiling) ceiling else cutoff, existing)
+        // Ceiling last: an after_completion routine whose existing watermark already passed the
+        // completion it counts from must not prune that record away (section 6.2).
+        fun clamp(cutoff: String): String = minOf(maxOf(cutoff, existing), ceiling)
 
         var effective = clamp(today.minus(WINDOW_DAYS, DateTimeUnit.DAY).toString())
         while (true) {
@@ -91,7 +95,7 @@ object RoutineArchive {
             }
             val candidate = payload.copy(
                 occurrences = kept,
-                prunedBefore = if (archived.isNotEmpty()) effective else payload.prunedBefore,
+                prunedBefore = if (archived.isNotEmpty() && effective > existing) effective else payload.prunedBefore,
             )
             if (kept.isEmpty() || payloadBytes(candidate, json) <= budgetBytes) {
                 return PruneOutcome(candidate, archived)
