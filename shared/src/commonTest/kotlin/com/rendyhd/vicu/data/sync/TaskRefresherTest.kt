@@ -2,11 +2,13 @@ package com.rendyhd.vicu.data.sync
 
 import com.rendyhd.vicu.auth.authTestJsonHeaders
 import com.rendyhd.vicu.data.local.entity.TaskEntity
+import com.rendyhd.vicu.data.remote.api.VikunjaApiException
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -439,6 +441,30 @@ class TaskRefresherTest {
         assertNotNull(runCatching { h.refresher.refresh() }.exceptionOrNull())
 
         assertTrue(h.server.lists().none { it.filter == "done = true" && it.query == null }, "no scan for a 401")
+        assertNull(h.cursorStore.begin().cursor.tasksUpdatedSince)
+    }
+
+    @Test
+    fun `a carrier search the token may not make still fails the reconcile`() = runTest {
+        val h = harness()
+        h.server.override = { req ->
+            if (req.query != null) {
+                respond(
+                    """{"title":"Forbidden","status":403,"detail":"The token lacks the tasks route group","code":1}""",
+                    HttpStatusCode.Forbidden,
+                    authTestJsonHeaders,
+                )
+            } else {
+                null
+            }
+        }
+
+        val failure = assertFailsWith<VikunjaApiException> { h.refresher.refresh() }
+
+        assertEquals(403, failure.httpStatus)
+        // A refusal is not a broken search: scanning every done task would hide the missing
+        // permission and cost a full download on every reconcile.
+        assertTrue(h.server.lists().none { it.filter == "done = true" && it.query == null }, "no scan for a 403")
         assertNull(h.cursorStore.begin().cursor.tasksUpdatedSince)
     }
 

@@ -36,10 +36,13 @@ class VikunjaApiException(
 )
 
 /**
- * True when this is the server's answer to a `q` search while the session still works: the
- * server's search is broken, not the connection or the sign-in. A ParadeDB `pg_search` extension
- * older than the library Postgres loads answers every search with a 500 ("function
- * paradedb.ctid_is_valid(tid) does not exist") while listings without `q` keep working, so the
- * sync lists without `q` instead of failing.
+ * True when the server itself failed a `q` search while the session still works, so the caller can
+ * list without `q` instead of failing the refresh. A ParadeDB `pg_search` extension older than the
+ * library Postgres loads answers every search with a 500 ("function paradedb.ctid_is_valid(tid)
+ * does not exist") while listings without `q` keep working.
+ *
+ * Only a server-side failure counts. A 401 needs sign-in and must leave the queue alone, a 403 is
+ * a token without the route group ([VikunjaApiException.tokenPermission]), and any other 4xx means
+ * this request is wrong: falling back there would hide the bug and trade it for a full scan.
  */
-val VikunjaApiException.isBrokenSearch: Boolean get() = httpStatus != 401
+val VikunjaApiException.isBrokenSearch: Boolean get() = httpStatus in 500..599

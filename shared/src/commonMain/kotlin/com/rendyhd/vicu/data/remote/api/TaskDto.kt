@@ -39,7 +39,7 @@ data class TaskDto(
     @SerialName("is_unread") val isUnread: Boolean? = null,
 )
 
-/** Minimal payload for PUT /projects/{id}/tasks — matches desktop CreateTaskPayload */
+/** Minimal payload for POST /projects/{id}/tasks — matches desktop CreateTaskPayload */
 @Serializable
 data class CreateTaskDto(
     val title: String,
