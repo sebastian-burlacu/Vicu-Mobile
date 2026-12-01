@@ -1,5 +1,7 @@
 package com.rendyhd.vicu
 
+import com.rendyhd.vicu.ui.DictationRequest
+import com.rendyhd.vicu.voice.TaskDefaults
 import com.rendyhd.vicu.voice.AndroidSpeechInput
 import android.Manifest
 import android.content.Intent
@@ -46,6 +48,12 @@ class MainActivity : ComponentActivity() {
 
         /** The launcher's Dictate shortcut: smart dictation or the voice card (`AppLink.Dictate`). */
         const val EXTRA_START_DICTATION = "start_dictation"
+
+        /** The task list widget's brain dump sparkle: dictation opens as a brain dump, in this context. */
+        const val EXTRA_DICTATION_BRAIN_DUMP = "dictation_brain_dump"
+        const val EXTRA_DICTATION_LIST_NAME = "dictation_list_name"
+        const val EXTRA_DICTATION_DUE_DATE = "dictation_due_date"
+        const val EXTRA_DICTATION_PROJECT_ID = "dictation_project_id"
     }
 
     private val authManager: AuthManager by inject()
@@ -64,7 +72,7 @@ class MainActivity : ComponentActivity() {
     private val _showTaskEntryProjectId = MutableStateFlow<Long?>(null)
     private val _navigateToView = MutableStateFlow<ViewTarget?>(null)
     private val _sharedContent = MutableStateFlow<SharedContent?>(null)
-    private val _startDictation = MutableStateFlow(false)
+    private val _startDictation = MutableStateFlow<DictationRequest?>(null)
 
     private val launchNotificationPermissionRequest: () -> Unit = {
         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -184,7 +192,7 @@ class MainActivity : ComponentActivity() {
                     sharedContent = _sharedContent,
                     onSharedContentConsumed = { _sharedContent.value = null },
                     startDictation = _startDictation,
-                    onStartDictationConsumed = { _startDictation.value = false },
+                    onStartDictationConsumed = { _startDictation.value = null },
                 )
             }
         }
@@ -235,7 +243,16 @@ class MainActivity : ComponentActivity() {
         }
 
         if (intent.getBooleanExtra(EXTRA_START_DICTATION, false)) {
-            _startDictation.value = true
+            // The launcher shortcut asks for the Inbox; the widget's sparkle says which list its
+            // words go to, and opens the sheet straight as a brain dump.
+            _startDictation.value = DictationRequest(
+                brainDump = intent.getBooleanExtra(EXTRA_DICTATION_BRAIN_DUMP, false),
+                defaults = TaskDefaults(
+                    projectId = intent.getLongExtra(EXTRA_DICTATION_PROJECT_ID, 0L).takeIf { it != 0L },
+                    dueDate = intent.getStringExtra(EXTRA_DICTATION_DUE_DATE),
+                    listName = intent.getStringExtra(EXTRA_DICTATION_LIST_NAME) ?: "Inbox",
+                ),
+            )
         }
 
         intent.viewTargetOrNull()?.let { _navigateToView.value = it }

@@ -111,7 +111,8 @@ data class SettingsUiState(
     val widgetSmartAdd: Boolean = true,
     val widgetContextNav: Boolean = true,
     val widgetVoiceButton: Boolean = true,
-    val hasWidgetVoiceButton: Boolean = false,
+    val widgetBrainDumpButton: Boolean = false,
+    val hasWidgetAssistantButtons: Boolean = false,
     // Review
     val reviewPrefs: ReviewPrefs = ReviewPrefs(),
     // Routines
@@ -158,6 +159,7 @@ private data class WidgetPrefs(
     val smartAdd: Boolean,
     val contextNav: Boolean,
     val voiceButton: Boolean,
+    val brainDumpButton: Boolean,
 )
 
 private data class PrefsGroup(
@@ -242,7 +244,13 @@ class SettingsViewModel(
     }
 
     private val prefs = combine(
-        combine(widgetPrefsStore.smartAdd, widgetPrefsStore.contextNav, widgetPrefsStore.voiceButton, ::WidgetPrefs),
+        combine(
+            widgetPrefsStore.smartAdd,
+            widgetPrefsStore.contextNav,
+            widgetPrefsStore.voiceButton,
+            widgetPrefsStore.brainDumpButton,
+            ::WidgetPrefs,
+        ),
         behaviorPrefsStore.getPrefs(),
         reviewPrefsStore.getPrefs(),
         logbookPrefsStore.getPrefs(),
@@ -286,7 +294,8 @@ class SettingsViewModel(
             widgetSmartAdd = p.widget.smartAdd,
             widgetContextNav = p.widget.contextNav,
             widgetVoiceButton = p.widget.voiceButton,
-            hasWidgetVoiceButton = platformSettingsHooks.hasWidgetVoiceButton,
+            widgetBrainDumpButton = p.widget.brainDumpButton,
+            hasWidgetAssistantButtons = platformSettingsHooks.hasWidgetAssistantButtons,
             reviewPrefs = p.reviewPrefs,
             routineVisibility = routineVisibility,
             logbookPrefs = p.logbookPrefs,
@@ -880,6 +889,13 @@ class SettingsViewModel(
     fun setWidgetVoiceButton(enabled: Boolean) {
         viewModelScope.launch {
             widgetPrefsStore.setVoiceButton(enabled)
+            platformSettingsHooks.updateWidgets()
+        }
+    }
+
+    fun setWidgetBrainDumpButton(enabled: Boolean) {
+        viewModelScope.launch {
+            widgetPrefsStore.setBrainDumpButton(enabled)
             platformSettingsHooks.updateWidgets()
         }
     }

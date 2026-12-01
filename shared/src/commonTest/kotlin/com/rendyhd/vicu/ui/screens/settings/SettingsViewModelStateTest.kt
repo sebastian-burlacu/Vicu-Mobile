@@ -144,7 +144,8 @@ class SettingsViewModelStateTest {
         assertTrue(s.isOnline)
         assertTrue(s.supportsQuickAddTile)
         assertTrue(s.widgetVoiceButton)
-        assertFalse(s.hasWidgetVoiceButton, "only a platform with the button offers the switch")
+        assertFalse(s.widgetBrainDumpButton)
+        assertFalse(s.hasWidgetAssistantButtons, "only a platform with the button offers the switch")
         assertTrue(s.bottomBarSmartListColors)
         assertEquals(ThemeMode.System, s.themeMode)
         assertNull(s.error)
@@ -165,12 +166,14 @@ class SettingsViewModelStateTest {
         r.vm.setLogbookRetentionEnabled(true)
         r.vm.setWidgetSmartAdd(false)
         r.vm.setWidgetVoiceButton(false)
+        r.vm.setWidgetBrainDumpButton(true)
         r.vm.setNlpEnabled(!before.nlpConfig.enabled)
         r.vm.setBottomBarSmartListColors(false)
         awaitUntil {
             val s = r.vm.uiState.value
             s.themeMode == ThemeMode.Dark && s.reviewPrefs.enabled && s.logbookPrefs.enabled &&
-                !s.widgetSmartAdd && !s.widgetVoiceButton && s.nlpConfig.enabled != before.nlpConfig.enabled &&
+                !s.widgetSmartAdd && !s.widgetVoiceButton && s.widgetBrainDumpButton &&
+                s.nlpConfig.enabled != before.nlpConfig.enabled &&
                 !s.bottomBarSmartListColors
         }
 

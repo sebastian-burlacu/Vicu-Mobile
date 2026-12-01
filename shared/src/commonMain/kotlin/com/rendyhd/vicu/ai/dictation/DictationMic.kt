@@ -85,9 +85,9 @@ class DictationMic(
         on()
     }
 
-    /** Try it (Settings): smart dictation for the Inbox, listening; [brainDump] opens it as one, without remembering that. */
-    fun tryIt(brainDump: Boolean = false) {
-        open(TaskDefaults(listName = "Inbox"))
+    /** Try it (Settings): smart dictation, listening; [brainDump] opens it as one, without remembering that. */
+    fun tryIt(brainDump: Boolean = false, defaults: TaskDefaults = TaskDefaults(listName = "Inbox")) {
+        open(defaults)
         if (brainDump) controller.setBrainDump(true)
         listen("")
     }

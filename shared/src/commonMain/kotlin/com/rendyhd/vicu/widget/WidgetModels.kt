@@ -116,6 +116,8 @@ data class TaskWidgetState(
     val smartAdd: Boolean = true,
     val contextNav: Boolean = true,
     val voiceButton: Boolean = true,
+    /** Smart dictation can run, so the header offers the brain dump sparkle (Android widget). */
+    val brainDumpButton: Boolean = false,
     val addToProjectId: Long = 0L, // for custom lists: which project the + button targets
     val transparentBackground: Boolean = false,
     /** The instance's appearance, read from its config on every draw. */

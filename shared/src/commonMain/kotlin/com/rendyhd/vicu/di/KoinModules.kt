@@ -385,6 +385,7 @@ val commonModule = module {
                 CustomListContext.of(collaboration.state.first(), collaboration.signals.first())
             },
             taskOrders = get(),
+            aiSettings = get(),
         )
     }
     single {

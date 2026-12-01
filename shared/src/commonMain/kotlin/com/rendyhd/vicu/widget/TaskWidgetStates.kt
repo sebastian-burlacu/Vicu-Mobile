@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.widget
 
+import com.rendyhd.vicu.ai.AiSettingsStore
 import com.rendyhd.vicu.auth.TokenStorage
 import com.rendyhd.vicu.data.local.BehaviorPrefsStore
 import com.rendyhd.vicu.data.local.CustomListStore
@@ -40,6 +41,8 @@ class TaskWidgetStates(
     private val collaborationContext: suspend () -> CustomListContext,
     /** A project or Inbox widget lists in its project's task order (cross-app semantics 12); none: the default. */
     private val taskOrders: TaskOrderPreferences? = null,
+    /** The assistant's settings: the brain dump sparkle is offered only where dictation can run (Android widget). */
+    private val aiSettings: AiSettingsStore? = null,
 ) {
     /** Signed in with a token the widget's data can belong to. */
     suspend fun isSignedIn(): Boolean =
@@ -66,6 +69,8 @@ class TaskWidgetStates(
             smartAdd = widgetPrefsStore.smartAdd.first(),
             contextNav = widgetPrefsStore.contextNav.first(),
             voiceButton = widgetPrefsStore.voiceButton.first(),
+            brainDumpButton = widgetPrefsStore.brainDumpButton.first() &&
+                aiSettings?.settings?.first()?.dictationReady == true,
             inboxId = tokenStorage.getInboxProjectId() ?: 0L,
         )
     }
@@ -81,6 +86,7 @@ class TaskWidgetStates(
         private val smartAdd: Boolean,
         private val contextNav: Boolean,
         private val voiceButton: Boolean,
+        private val brainDumpButton: Boolean,
         private val inboxId: Long,
     ) {
         private val activeProjectIds: Set<Long> get() = projectNames.keys
@@ -117,6 +123,7 @@ class TaskWidgetStates(
                 smartAdd = smartAdd,
                 contextNav = contextNav,
                 voiceButton = voiceButton,
+                brainDumpButton = brainDumpButton,
                 addToProjectId = addToProjectId,
                 look = config.look,
                 error = if (projectUnavailable) PROJECT_UNAVAILABLE else null,

@@ -98,6 +98,14 @@ A place phrase works here too: "call mom when I get home" sets the location remi
 - **Quick add widget** (2x1): the mic opens the system speech screen ("What's the task?") over the
   home screen, adds the task without opening the app and shows the confirmation as a toast; + opens
   quick add. The Tasks widget has the same mic next to its +.
+- **Brain dump sparkle** (Tasks widget header, Settings, General, Widget, "Brain dump button", off
+  until turned on): the widget has no hold — Android's `RemoteViews` only ever sees a click, so the
+  sparkle is what sliding the + up became there. It opens the app straight into the draft sheet with
+  the microphone on and Brain dump switched on, for the list the widget shows (`StartBrainDumpAction`
+  → `MainActivity.EXTRA_DICTATION_*` → `DictationRequest` → `DictationMic.tryIt`), with the widget's
+  project as the target and, for a Today widget, today as the due date, as that screen's + does. It
+  is drawn only where dictation can actually run (`AiSettings.dictationReady`), and goes away when
+  dictation is switched off.
 - **App icon shortcuts** (long-press, `LauncherShortcuts`): "Add task" (quick add) and "Dictate"
   (see App icon shortcuts below). The earlier "Add by voice" is no longer offered; a copy pinned
   to the home screen still opens `VoiceAddActivity`.

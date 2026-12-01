@@ -14,6 +14,7 @@ class WidgetPrefsStore(
         private val KEY_SMART_ADD = booleanPreferencesKey("widget_smart_add")
         private val KEY_CONTEXT_NAV = booleanPreferencesKey("widget_context_nav")
         private val KEY_VOICE_BUTTON = booleanPreferencesKey("widget_voice_button")
+        private val KEY_BRAIN_DUMP_BUTTON = booleanPreferencesKey("widget_brain_dump_button")
     }
 
     val smartAdd: Flow<Boolean> = dataStore.data.map { prefs ->
@@ -27,6 +28,11 @@ class WidgetPrefsStore(
     /** The task list widget's microphone button (Android); on unless turned off. */
     val voiceButton: Flow<Boolean> = dataStore.data.map { prefs ->
         prefs[KEY_VOICE_BUTTON] ?: true
+    }
+
+    /** The task list widget's brain dump sparkle (Android); off until turned on. */
+    val brainDumpButton: Flow<Boolean> = dataStore.data.map { prefs ->
+        prefs[KEY_BRAIN_DUMP_BUTTON] ?: false
     }
 
     suspend fun setSmartAdd(enabled: Boolean) {
@@ -44,6 +50,12 @@ class WidgetPrefsStore(
     suspend fun setVoiceButton(enabled: Boolean) {
         dataStore.edit { prefs ->
             prefs[KEY_VOICE_BUTTON] = enabled
+        }
+    }
+
+    suspend fun setBrainDumpButton(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_BRAIN_DUMP_BUTTON] = enabled
         }
     }
 

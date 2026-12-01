@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.widget
 
+import com.rendyhd.vicu.ai.AiSettingsStore
+import com.rendyhd.vicu.ai.ModelCapabilities
 import com.rendyhd.vicu.auth.InMemoryTokenStorage
 import com.rendyhd.vicu.data.local.BehaviorPrefsStore
 import com.rendyhd.vicu.data.local.CustomListStore
@@ -88,6 +90,43 @@ class TaskWidgetStatesTest {
         val state = widget.prepare(day).build(WidgetConfig(WidgetViewType.TODAY, "", "Today"))
 
         assertEquals(listOf(1L), state.tasks.map { it.id })
+    }
+
+    @Test
+    fun theBrainDumpSparkleNeedsTheSwitchAndAModelThatAnswersInStructure() = runTest {
+        val prefs = WidgetPrefsStore(InMemoryPreferencesDataStore())
+        val assistant = AiSettingsStore(InMemoryPreferencesDataStore())
+        suspend fun sparkleOn() = TaskWidgetStates(
+            taskDao = taskDao,
+            projectDao = projects,
+            taskRepository = FakeTaskRepository(),
+            tokenStorage = storage,
+            customListStore = CustomListStore(InMemoryPreferencesDataStore()),
+            widgetPrefsStore = prefs,
+            behaviorPrefsStore = BehaviorPrefsStore(InMemoryPreferencesDataStore()),
+            time = FixedTimeSource(Instant.parse("2026-10-12T08:00:00Z"), zone),
+            collaborationContext = { CustomListContext.NONE },
+            aiSettings = assistant,
+        ).prepare(day).build(WidgetConfig(WidgetViewType.TODAY, "", "Today")).brainDumpButton
+
+        // Off by default, and a device with no assistant has no sparkle however the switch is set.
+        assertFalse(sparkleOn())
+        prefs.setBrainDumpButton(true)
+        assertFalse(sparkleOn(), "dictation is not set up, so the sparkle would open a dead sheet")
+
+        assistant.update { before ->
+            val setup = before.copy(
+                providerId = "other",
+                address = "http://localhost:11434/v1",
+                dictationModel = "a-model",
+                dictationOn = true,
+            )
+            setup.copy(tested = mapOf(setup.modelKey("a-model") to ModelCapabilities(structured = "json_schema")))
+        }
+        assertTrue(sparkleOn())
+
+        assistant.update { it.copy(dictationOn = false) }
+        assertFalse(sparkleOn(), "dictation switched off takes the sparkle away")
     }
 
     @Test

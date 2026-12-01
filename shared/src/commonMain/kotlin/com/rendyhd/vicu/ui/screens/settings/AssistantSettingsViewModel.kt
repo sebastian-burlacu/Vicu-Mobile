@@ -62,6 +62,7 @@ class AssistantSettingsViewModel(
     private val speechStorage: SpeechStorage,
     private val conversations: ConversationStore,
     private val keptTranscripts: KeptTranscriptStore,
+    private val platformHooks: PlatformSettingsHooks,
 ) : ViewModel() {
     private val local = MutableStateFlow(AssistantUiState())
 
@@ -300,6 +301,9 @@ class AssistantSettingsViewModel(
                 AssistantFeature.TALK -> it.copy(talkOn = on, askOn = it.askOn || on)
             }
         }
+        // The task list widget's brain dump sparkle follows dictation: without it the sparkle
+        // would open a sheet that cannot send anything.
+        if (feature == AssistantFeature.DICTATION) platformHooks.updateWidgets()
     }
 
     fun setSpeakAnswers(on: Boolean) {

@@ -321,7 +321,7 @@ fun VicuApp(
     onNavigateToViewConsumed: () -> Unit = {},
     sharedContent: kotlinx.coroutines.flow.StateFlow<SharedContent?>? = null,
     onSharedContentConsumed: () -> Unit = {},
-    startDictation: kotlinx.coroutines.flow.StateFlow<Boolean>? = null,
+    startDictation: kotlinx.coroutines.flow.StateFlow<DictationRequest?>? = null,
     onStartDictationConsumed: () -> Unit = {},
 ) {
     val navController = rememberNavController()
@@ -693,12 +693,14 @@ fun VicuApp(
         onShowTaskEntry(target.projectId, target.dueDate)
     }
 
-    // The app icon's Dictate (Android launcher shortcut, iOS quick action): smart dictation, listening,
-    // when it is set up; otherwise the voice card without a hold, as "Say a task" (Add and Cancel).
+    // The app icon's Dictate (Android launcher shortcut, iOS quick action) and the task list
+    // widget's brain dump sparkle: smart dictation, listening, when it is set up; otherwise the
+    // voice card without a hold, as "Say a task" (Add and Cancel). The request carries the list
+    // the words go to: the Inbox for the shortcut, the widget's own view for the sparkle.
     val smartDictation: DictationMic = koinInject()
     val startDictationValue = startDictation?.collectAsStateWithLifecycle()?.value
     LaunchedEffect(startDictationValue, authState) {
-        if (startDictationValue != true) return@LaunchedEffect
+        val request = startDictationValue ?: return@LaunchedEffect
         if (authState == AuthState.Loading) return@LaunchedEffect
         if (authState != AuthState.Authenticated) {
             onStartDictationConsumed()
@@ -706,9 +708,9 @@ fun VicuApp(
         }
         // Read from the store: the collected settings start as the defaults until it has loaded.
         if (aiSettingsStore.settings.first().dictationReady) {
-            smartDictation.tryIt()
+            smartDictation.tryIt(brainDump = request.brainDump, defaults = request.defaults)
         } else {
-            fabController.sayTask(TaskDefaults(listName = "Inbox")) { onShowTaskEntry(null, null) }
+            fabController.sayTask(request.defaults) { onShowTaskEntry(null, null) }
         }
         onStartDictationConsumed()
     }

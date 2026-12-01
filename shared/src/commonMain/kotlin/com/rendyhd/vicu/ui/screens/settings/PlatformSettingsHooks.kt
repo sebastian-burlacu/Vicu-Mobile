@@ -9,8 +9,8 @@ interface PlatformSettingsHooks {
      */
     val quickAddHint: String? get() = null
 
-    /** The task list widget has a microphone button that Settings can hide (Android). */
-    val hasWidgetVoiceButton: Boolean get() = false
+    /** The task list widget has assistant buttons (microphone, brain dump) that Settings can hide (Android). */
+    val hasWidgetAssistantButtons: Boolean get() = false
 
     fun updateWidgets()
     fun scheduleSync(enabled: Boolean)

@@ -193,6 +193,15 @@ private fun PreviewHeader(state: TaskWidgetState, count: Int, scheme: ColorSchem
             )
             Spacer(modifier = Modifier.width(8.dp))
         }
+        if (state.brainDumpButton) {
+            PreviewPill(
+                icon = R.drawable.ic_widget_brain_dump,
+                background = scheme.tertiaryContainer,
+                tint = scheme.onTertiaryContainer,
+                look = look,
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+        }
         PreviewPill(
             icon = R.drawable.ic_widget_add,
             background = scheme.primary,

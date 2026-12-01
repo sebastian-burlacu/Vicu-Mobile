@@ -59,6 +59,7 @@ import com.rendyhd.vicu.util.DateContext
 import com.rendyhd.vicu.util.DateDisplay
 import com.rendyhd.vicu.util.DateDisplayFormat
 import com.rendyhd.vicu.util.DateUtils
+import com.rendyhd.vicu.util.DueDates
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
@@ -185,6 +186,42 @@ class OpenTaskDetailAction : ActionCallback {
         val taskId = parameters[TaskIdKey] ?: return
         val intent = Intent(context, MainActivity::class.java).apply {
             putExtra("task_id", taskId)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        context.startActivity(intent)
+    }
+}
+
+/**
+ * Opens the app straight into a brain dump (the header's sparkle): the assistant's draft sheet with
+ * the microphone on and Brain dump switched on, for the widget's own list. Android's RemoteViews
+ * cannot see a hold, so the sparkle is the widget's stand-in for sliding the + up.
+ */
+class StartBrainDumpAction : ActionCallback {
+    companion object {
+        val ListNameKey = ActionParameters.Key<String>("list_name")
+        val ProjectIdKey = ActionParameters.Key<Long>("default_project_id")
+        /** The widget shows Today: its dump's tasks land on today, as the Today screen's + does. */
+        val DueTodayKey = ActionParameters.Key<Boolean>("due_today")
+    }
+
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            putExtra(MainActivity.EXTRA_START_DICTATION, true)
+            putExtra(MainActivity.EXTRA_DICTATION_BRAIN_DUMP, true)
+            parameters[ListNameKey]?.takeIf { it.isNotBlank() }?.let {
+                putExtra(MainActivity.EXTRA_DICTATION_LIST_NAME, it)
+            }
+            parameters[ProjectIdKey]?.takeIf { it != 0L }?.let {
+                putExtra(MainActivity.EXTRA_DICTATION_PROJECT_ID, it)
+            }
+            if (parameters[DueTodayKey] == true) {
+                val zone = TimeZone.currentSystemDefault()
+                putExtra(
+                    MainActivity.EXTRA_DICTATION_DUE_DATE,
+                    DueDates.today(Clock.System.todayIn(zone), zone).toString(),
+                )
+            }
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         context.startActivity(intent)
@@ -344,6 +381,10 @@ private fun WidgetHeader(state: TaskWidgetState) {
             VoiceButton(state.look)
             Spacer(GlanceModifier.width(8.dp))
         }
+        if (state.brainDumpButton) {
+            BrainDumpButton(state)
+            Spacer(GlanceModifier.width(8.dp))
+        }
         AddButton(state)
     }
 }
@@ -365,6 +406,34 @@ private fun VoiceButton(look: WidgetLook) {
             contentDescription = "Add a task by voice",
             modifier = GlanceModifier.size(buttonIconDp(look).dp),
             colorFilter = ColorFilter.tint(GlanceTheme.colors.onSecondaryContainer),
+        )
+    }
+}
+
+/** Opens the app straight into a brain dump for this widget's list; the stand-in for sliding the + up. */
+@Composable
+private fun BrainDumpButton(state: TaskWidgetState) {
+    val action = actionRunCallback<StartBrainDumpAction>(
+        actionParametersOf(
+            StartBrainDumpAction.ListNameKey to state.viewName,
+            StartBrainDumpAction.ProjectIdKey to resolveAddProjectId(state),
+            StartBrainDumpAction.DueTodayKey to (state.viewType == WidgetViewType.TODAY),
+        )
+    )
+    Box(
+        modifier = GlanceModifier
+            .height(buttonHeightDp(state.look).dp)
+            .width(buttonWidthDp(state.look).dp)
+            .cornerRadius((buttonHeightDp(state.look) / 2).dp)
+            .background(GlanceTheme.colors.tertiaryContainer)
+            .clickable(action),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            provider = ImageProvider(R.drawable.ic_widget_brain_dump),
+            contentDescription = "Brain dump",
+            modifier = GlanceModifier.size(buttonIconDp(state.look).dp),
+            colorFilter = ColorFilter.tint(GlanceTheme.colors.onTertiaryContainer),
         )
     }
 }

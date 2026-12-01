@@ -305,7 +305,7 @@ internal fun LazyListScope.widgetSection(
         }
     }
 
-    if (state.hasWidgetVoiceButton) {
+    if (state.hasWidgetAssistantButtons) {
         item(key = "widget_voice_button") {
             Row(
                 modifier = Modifier
@@ -325,6 +325,28 @@ internal fun LazyListScope.widgetSection(
                 Switch(
                     checked = state.widgetVoiceButton,
                     onCheckedChange = viewModel::setWidgetVoiceButton,
+                )
+            }
+        }
+        item(key = "widget_brain_dump_button") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Brain dump button", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "Show the sparkle next to + to talk as long as you like and have it all organized into projects and tasks; needs dictation on under Assistant",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = state.widgetBrainDumpButton,
+                    onCheckedChange = viewModel::setWidgetBrainDumpButton,
                 )
             }
         }
