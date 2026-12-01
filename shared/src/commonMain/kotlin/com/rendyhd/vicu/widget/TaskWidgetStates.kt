@@ -60,6 +60,7 @@ class TaskWidgetStates(
         return Batch(
             day = day,
             projectNames = projects.associate { it.id to it.title },
+            projectColors = projects.associate { it.id to it.hexColor },
             parentOf = projects.associate { it.id to it.parentProjectId },
             orders = taskOrders?.settings?.first() ?: TaskOrderSettings(),
             smartAdd = widgetPrefsStore.smartAdd.first(),
@@ -73,6 +74,8 @@ class TaskWidgetStates(
         val day: ClockDay,
         /** The projects that are not archived, by id. */
         val projectNames: Map<Long, String>,
+        /** Each project's colour as Vikunja stores it (`#rrggbb`, empty when unset). */
+        val projectColors: Map<Long, String>,
         private val parentOf: Map<Long, Long>,
         private val orders: TaskOrderSettings,
         private val smartAdd: Boolean,
@@ -103,6 +106,7 @@ class TaskWidgetStates(
                         id = row.id,
                         title = row.title,
                         projectName = projectNames[row.projectId] ?: "",
+                        projectColor = projectColors[row.projectId] ?: "",
                         dueDate = row.dueDate,
                         priority = row.priority,
                         done = row.done,
@@ -114,6 +118,7 @@ class TaskWidgetStates(
                 contextNav = contextNav,
                 voiceButton = voiceButton,
                 addToProjectId = addToProjectId,
+                look = config.look,
                 error = if (projectUnavailable) PROJECT_UNAVAILABLE else null,
             )
         }

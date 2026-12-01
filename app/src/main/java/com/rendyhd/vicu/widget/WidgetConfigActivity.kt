@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -125,6 +126,11 @@ private fun ConfigScreen(
     var customLists by remember { mutableStateOf<List<CustomList>>(emptyList()) }
     var selectedConfig by remember { mutableStateOf(WidgetConfig()) }
     var configLoaded by remember { mutableStateOf(false) }
+    val sizeChoices = listOf(
+        WidgetTextSize.SMALL to "Small",
+        WidgetTextSize.MEDIUM to "Medium",
+        WidgetTextSize.LARGE to "Large",
+    )
 
     LaunchedEffect(appWidgetId) {
         selectedConfig = WidgetConfigStore.getConfig(context, appWidgetId) ?: WidgetConfig()
@@ -154,24 +160,86 @@ private fun ConfigScreen(
                 .verticalScroll(rememberScrollState()),
         ) {
             SectionLabel("Appearance")
-            Row(
-                modifier = Modifier.fillMaxWidth()
-                    .clickable {
-                        selectedConfig = selectedConfig.copy(
-                            transparentBackground = !selectedConfig.transparentBackground,
-                        )
-                    }
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("Transparent background", modifier = Modifier.weight(1f))
-                Switch(
-                    checked = selectedConfig.transparentBackground,
-                    onCheckedChange = {
-                        selectedConfig = selectedConfig.copy(transparentBackground = it)
-                    },
-                )
-            }
+            SwitchRow(
+                label = "Transparent background",
+                checked = selectedConfig.transparentBackground,
+                onChange = {
+                    selectedConfig = selectedConfig.copy(transparentBackground = it)
+                },
+            )
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+            SectionLabel("Text")
+            ChipChoice(
+                label = "Title size",
+                options = sizeChoices,
+                selected = selectedConfig.look.text.title,
+                onSelect = {
+                    selectedConfig =
+                        selectedConfig.copy(look = selectedConfig.look.copy(text = selectedConfig.look.text.copy(title = it)))
+                },
+            )
+            ChipChoice(
+                label = "Task text size",
+                options = sizeChoices,
+                selected = selectedConfig.look.text.line1,
+                onSelect = {
+                    selectedConfig =
+                        selectedConfig.copy(look = selectedConfig.look.copy(text = selectedConfig.look.text.copy(line1 = it)))
+                },
+            )
+            ChipChoice(
+                label = "Date and project text size",
+                options = sizeChoices,
+                selected = selectedConfig.look.text.line2,
+                onSelect = {
+                    selectedConfig =
+                        selectedConfig.copy(look = selectedConfig.look.copy(text = selectedConfig.look.text.copy(line2 = it)))
+                },
+            )
+            ChipChoice(
+                label = "Title style",
+                options = listOf(
+                    WidgetTitleWeight.REGULAR to "Regular",
+                    WidgetTitleWeight.MEDIUM to "Medium",
+                    WidgetTitleWeight.BOLD to "Bold",
+                ),
+                selected = selectedConfig.look.titleWeight,
+                onSelect = { selectedConfig = selectedConfig.copy(look = selectedConfig.look.copy(titleWeight = it)) },
+            )
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+            SectionLabel("Rows")
+            ChipChoice(
+                label = "Space between tasks",
+                options = listOf(
+                    WidgetRowSpacing.ROOMY to "Roomy",
+                    WidgetRowSpacing.NORMAL to "Normal",
+                    WidgetRowSpacing.TIGHT to "Tight",
+                ),
+                selected = selectedConfig.look.spacing,
+                onSelect = { selectedConfig = selectedConfig.copy(look = selectedConfig.look.copy(spacing = it)) },
+            )
+            SwitchRow(
+                label = "Line between tasks",
+                checked = selectedConfig.look.dividers,
+                onChange = { selectedConfig = selectedConfig.copy(look = selectedConfig.look.copy(dividers = it)) },
+            )
+            SwitchRow(
+                label = "Project colour bar",
+                checked = selectedConfig.look.projectColors,
+                onChange = { selectedConfig = selectedConfig.copy(look = selectedConfig.look.copy(projectColors = it)) },
+            )
+            SwitchRow(
+                label = "Project name",
+                checked = selectedConfig.look.projectNames,
+                onChange = { selectedConfig = selectedConfig.copy(look = selectedConfig.look.copy(projectNames = it)) },
+            )
+            SwitchRow(
+                label = "Task count in the title",
+                checked = selectedConfig.look.showCount,
+                onChange = { selectedConfig = selectedConfig.copy(look = selectedConfig.look.copy(showCount = it)) },
+            )
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
             SectionLabel("Smart Lists")
             ConfigOption(
@@ -264,6 +332,47 @@ private fun SectionLabel(text: String) {
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
     )
+}
+
+@Composable
+private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+/** A name and the choices it has, each labelled with what it means. */
+@Composable
+private fun <T> ChipChoice(
+    label: String,
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+        Text(text = label, style = MaterialTheme.typography.bodyLarge)
+        Row(modifier = Modifier.padding(top = 4.dp)) {
+            options.forEach { (value, name) ->
+                FilterChip(
+                    selected = value == selected,
+                    onClick = { onSelect(value) },
+                    label = { Text(name) },
+                    modifier = Modifier.padding(end = 8.dp),
+                )
+            }
+        }
+    }
 }
 
 @Composable

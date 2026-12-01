@@ -126,6 +126,24 @@ private fun GlanceModifier.widgetBackground(state: TaskWidgetState): GlanceModif
     if (state.transparentBackground) background(Color.Transparent)
     else background(GlanceTheme.colors.widgetBackground)
 
+/** The widget title's weight, as Glance spells it. */
+private fun glanceWeight(weight: WidgetTitleWeight) = when (weight) {
+    WidgetTitleWeight.REGULAR -> FontWeight.Normal
+    WidgetTitleWeight.MEDIUM -> FontWeight.Medium
+    WidgetTitleWeight.BOLD -> FontWeight.Bold
+}
+
+/** A project's colour from how Vikunja stores it (`#rrggbb` or `#aarrggbb`); null when it has none. */
+private fun parseProjectColor(hex: String): Color? {
+    val body = hex.trim().removePrefix("#")
+    val full = when (body.length) {
+        6 -> "ff$body"
+        8 -> body
+        else -> return null
+    }
+    return full.toLongOrNull(16)?.let { Color(it) }
+}
+
 // Action callbacks for deep linking
 class OpenTaskEntryAction : ActionCallback {
     companion object {
@@ -228,8 +246,8 @@ private fun CompactWidget(state: TaskWidgetState) {
                 text = state.viewName,
                 style = TextStyle(
                     color = GlanceTheme.colors.onSurface,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
+                    fontWeight = glanceWeight(state.look.titleWeight),
+                    fontSize = (state.look.text.title.points(WidgetLine.TITLE) - 4).sp,
                 ),
                 modifier = GlanceModifier.defaultWeight(),
             )
@@ -275,7 +293,15 @@ private fun ScrollableWidget(state: TaskWidgetState) {
         } else {
             LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
                 items(state.tasks, itemId = { it.id }) { task ->
-                    WidgetTaskRow(task)
+                    WidgetTaskRow(task, state.look)
+                    if (state.look.dividers) {
+                        Box(
+                            modifier = GlanceModifier
+                                .fillMaxWidth()
+                                .height(1.dp)
+                                .background(GlanceTheme.colors.outline),
+                        ) {}
+                    }
                 }
             }
         }
@@ -289,11 +315,16 @@ private fun WidgetHeader(state: TaskWidgetState) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = state.viewName,
+            // The total is the view's own count, not the rows that fit: "Today · 12".
+            text = if (state.look.showCount && state.totalCount > 0) {
+                "${state.viewName} · ${state.totalCount}"
+            } else {
+                state.viewName
+            },
             style = TextStyle(
                 color = GlanceTheme.colors.onSurface,
-                fontWeight = FontWeight.Medium,
-                fontSize = 18.sp,
+                fontWeight = glanceWeight(state.look.titleWeight),
+                fontSize = state.look.text.title.points(WidgetLine.TITLE).sp,
             ),
             modifier = GlanceModifier
                 .defaultWeight()
@@ -357,11 +388,12 @@ private fun AddButton(state: TaskWidgetState) {
 }
 
 @Composable
-private fun WidgetTaskRow(task: WidgetTaskItem) {
+private fun WidgetTaskRow(task: WidgetTaskItem, look: WidgetLook) {
+    val projectColor = if (look.projectColors) parseProjectColor(task.projectColor) else null
     Row(
         modifier = GlanceModifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
+            .padding(vertical = look.spacing.rowPaddingDp.dp)
             .clickable(
                 actionRunCallback<OpenTaskDetailAction>(
                     actionParametersOf(OpenTaskDetailAction.TaskIdKey to task.id)
@@ -369,6 +401,17 @@ private fun WidgetTaskRow(task: WidgetTaskItem) {
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // The project's own colour, a bar beside the tick; the same colour the app shows it with.
+        if (projectColor != null) {
+            Box(
+                modifier = GlanceModifier
+                    .width(6.dp)
+                    .height(28.dp)
+                    .cornerRadius(3.dp)
+                    .background(projectColor),
+            ) {}
+            Spacer(modifier = GlanceModifier.width(8.dp))
+        }
         Box(
             modifier = GlanceModifier
                 .size(36.dp)
@@ -396,7 +439,7 @@ private fun WidgetTaskRow(task: WidgetTaskItem) {
                 text = task.title,
                 style = TextStyle(
                     color = GlanceTheme.colors.onSurface,
-                    fontSize = 14.sp,
+                    fontSize = look.text.line1.points(WidgetLine.TASK).sp,
                 ),
                 maxLines = 1,
             )
@@ -409,13 +452,15 @@ private fun WidgetTaskRow(task: WidgetTaskItem) {
                 zone,
                 DateDisplayFormat.system(DateFormat.is24HourFormat(LocalContext.current)),
             )
-            if (dateLabel.isNotEmpty()) {
+            val nameLabel = if (look.projectNames) task.projectName else ""
+            if (dateLabel.isNotEmpty() || nameLabel.isNotEmpty()) {
                 Text(
-                    text = dateLabel,
+                    text = listOf(dateLabel, nameLabel).filter { it.isNotEmpty() }.joinToString("  ·  "),
                     style = TextStyle(
                         color = if (DateUtils.isOverdue(task.dueDate)) overdueColor else GlanceTheme.colors.onSurfaceVariant,
-                        fontSize = 11.sp,
+                        fontSize = look.text.line2.points(WidgetLine.DETAILS).sp,
                     ),
+                    maxLines = 1,
                 )
             }
         }

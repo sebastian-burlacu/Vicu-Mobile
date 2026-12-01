@@ -36,8 +36,7 @@ class TaskWidgetWorker(
                 for (glanceId in glanceIds) {
                     val appWidgetId = manager.getAppWidgetId(glanceId)
                     val config = WidgetConfigStore.getConfig(applicationContext, appWidgetId)
-                    val state = states.signedOut()
-                        .copy(transparentBackground = config?.transparentBackground ?: false)
+                    val state = states.signedOut().withLook(config ?: WidgetConfig())
                     write(glanceId, state)
                     TaskListWidget().update(applicationContext, glanceId)
                 }
@@ -62,10 +61,9 @@ class TaskWidgetWorker(
                     continue
                 }
 
-                val config = WidgetConfigStore.getConfig(applicationContext, appWidgetId)
+                val config = WidgetConfigStore.getConfig(applicationContext, appWidgetId) ?: WidgetConfig()
                 Log.d(TAG, "Widget $appWidgetId config=$config (null means default TODAY)")
-                val state = batch.build(config ?: WidgetConfig())
-                    .copy(transparentBackground = config?.transparentBackground ?: false)
+                val state = batch.build(config).withLook(config)
                 write(glanceId, state)
                 TaskListWidget().update(applicationContext, glanceId)
                 Log.d(TAG, "Widget $appWidgetId updated with ${state.tasks.size} of ${state.totalCount} tasks")

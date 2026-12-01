@@ -88,6 +88,65 @@ class TaskWidgetReconfigurationTest {
     }
 
     @Test
+    fun `an appearance change keeps the rows and reaches the drawing`() {
+        val look = WidgetLook(
+            text = WidgetTextSizes(
+                title = WidgetTextSize.LARGE,
+                line1 = WidgetTextSize.SMALL,
+                line2 = WidgetTextSize.SMALL,
+            ),
+            titleWeight = WidgetTitleWeight.BOLD,
+            spacing = WidgetRowSpacing.TIGHT,
+            dividers = true,
+            projectColors = true,
+            projectNames = true,
+            showCount = true,
+        )
+        val config = WidgetConfig(
+            cachedState.viewType, cachedState.viewId, cachedState.viewName,
+            transparentBackground = true, look = look,
+        )
+
+        val state = cachedState.withConfig(config)
+
+        assertEquals(look, state.look)
+        assertTrue(state.transparentBackground)
+        // No view change: the cached rows, their count and the old error all stay.
+        assertEquals(cachedState.tasks, state.tasks)
+        assertEquals(12, state.totalCount)
+        assertEquals("Old view error", state.error)
+    }
+
+    @Test
+    fun `the sizes a widget had before these options are its Medium line`() {
+        // A saved config or state from before the options exist draws exactly as it used to.
+        assertEquals(18, WidgetTextSize.MEDIUM.points(WidgetLine.TITLE))
+        assertEquals(14, WidgetTextSize.MEDIUM.points(WidgetLine.TASK))
+        assertEquals(11, WidgetTextSize.MEDIUM.points(WidgetLine.DETAILS))
+        assertEquals(16, WidgetTextSize.SMALL.points(WidgetLine.TITLE))
+        assertEquals(17, WidgetTextSize.LARGE.points(WidgetLine.TASK))
+        val config = Json.decodeFromString<WidgetConfig>("""{"viewType":"TODAY"}""")
+        assertEquals(WidgetLook.DEFAULT, config.look)
+    }
+
+    @Test
+    fun `the look survives the Glance state round trip and the logged out state`() {
+        val look = WidgetLook(text = WidgetTextSizes(line1 = WidgetTextSize.LARGE), showCount = true)
+        val config = WidgetConfig(WidgetViewType.INBOX, "", "Inbox", transparentBackground = true, look = look)
+        val state = cachedState.withConfig(config)
+
+        val prefs = preferencesOf(
+            TaskWidgetStateDefinition.KEY_STATE to TaskWidgetStateDefinition.encodeState(state),
+        )
+        assertEquals(state, TaskWidgetStateDefinition.parseState(prefs))
+
+        val signedOut = TaskWidgetState(error = TaskWidgetStates.SIGNED_OUT).withLook(config)
+        assertEquals(look, signedOut.look)
+        assertTrue(signedOut.transparentBackground)
+        assertEquals(TaskWidgetStates.SIGNED_OUT, signedOut.error)
+    }
+
+    @Test
     fun `existing saved configs and widget states default to a colored background`() {
         val config = Json.decodeFromString<WidgetConfig>(
             """{"viewType":"PROJECT","viewId":"42","viewName":"Project"}""",
