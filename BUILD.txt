@@ -1,0 +1,15 @@
+Vicu debug APK
+built: 2026-12-01 18:27 UTC
+source commit: 60dd189608c10e8b92aed65ab9a4f486027cdaef
+size: 53784270 bytes
+abis: arm64-v8a, armeabi-v7a, x86_64
+applicationId: com.rendyhd.vicu.debug (debuggable; installs beside a Play build)
+
+new in this build:
+ - The Tasks widget header gains a brain dump sparkle (between the microphone and +),
+   off until turned on in Settings > General > Widget ("Brain dump button"). It opens
+   the app straight into a brain dump for the list the widget shows: talk as long as
+   you like, tap Organize, everything is sorted into projects and tasks. A widget
+   cannot see a hold (RemoteViews only knows clicks), so the sparkle is the stand-in
+   for sliding the + up. It shows only while the assistant's dictation is set up and
+   switched on.
