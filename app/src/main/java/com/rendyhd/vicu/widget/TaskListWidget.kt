@@ -144,6 +144,31 @@ private fun parseProjectColor(hex: String): Color? {
     return full.toLongOrNull(16)?.let { Color(it) }
 }
 
+/**
+ * The tick's size follows the task text it stands beside: a fixed 22 dp circle next to 14 sp text
+ * dominated the row and cost a line of tasks, so the mark is drawn from the points beside it.
+ */
+internal fun tickImageDp(look: WidgetLook): Int = look.taskPoints.coerceIn(12, 24)
+
+/** The clickable square around the tick; it never shrinks below something a thumb finds. */
+internal fun tickTouchDp(look: WidgetLook): Int = (tickImageDp(look) + 6).coerceIn(24, 34)
+
+/** The gap between the tick and the text. */
+internal fun tickGapDp(look: WidgetLook): Int = if (look.taskPoints >= 14) 8 else 6
+
+/** The + and microphone buttons follow the title, so a small title does not crowd the rows. */
+internal fun buttonHeightDp(look: WidgetLook): Int = (look.titlePoints + 6).coerceIn(26, 36)
+
+internal fun buttonWidthDp(look: WidgetLook): Int = buttonHeightDp(look) + 8
+
+internal fun buttonIconDp(look: WidgetLook): Int = buttonHeightDp(look) - 8
+
+/** The room inside the widget's rounded background; packing the rows also packs this. */
+internal fun outerPaddingDp(look: WidgetLook): Int = if (look.rowPaddingDp == 0) 10 else 14
+
+/** The gap under the header row. */
+internal fun headerGapDp(look: WidgetLook): Int = if (look.rowPaddingDp == 0) 2 else 6
+
 // Action callbacks for deep linking
 class OpenTaskEntryAction : ActionCallback {
     companion object {
@@ -235,7 +260,7 @@ private fun CompactWidget(state: TaskWidgetState) {
             .cornerRadius(16.dp)
             .widgetBackground(state)
             .clickable(titleClickAction(state))
-            .padding(16.dp),
+            .padding(outerPaddingDp(state.look).dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(
@@ -247,7 +272,7 @@ private fun CompactWidget(state: TaskWidgetState) {
                 style = TextStyle(
                     color = GlanceTheme.colors.onSurface,
                     fontWeight = glanceWeight(state.look.titleWeight),
-                    fontSize = (state.look.text.title.points(WidgetLine.TITLE) - 4).sp,
+                    fontSize = state.look.titlePoints.sp,
                 ),
                 modifier = GlanceModifier.defaultWeight(),
             )
@@ -264,10 +289,10 @@ private fun ScrollableWidget(state: TaskWidgetState) {
             .appWidgetBackground()
             .cornerRadius(16.dp)
             .widgetBackground(state)
-            .padding(16.dp),
+            .padding(outerPaddingDp(state.look).dp),
     ) {
         WidgetHeader(state)
-        Spacer(modifier = GlanceModifier.height(8.dp))
+        Spacer(modifier = GlanceModifier.height(headerGapDp(state.look).dp))
         val error = state.error
         if (error != null) {
             Box(
@@ -324,14 +349,14 @@ private fun WidgetHeader(state: TaskWidgetState) {
             style = TextStyle(
                 color = GlanceTheme.colors.onSurface,
                 fontWeight = glanceWeight(state.look.titleWeight),
-                fontSize = state.look.text.title.points(WidgetLine.TITLE).sp,
+                fontSize = state.look.titlePoints.sp,
             ),
             modifier = GlanceModifier
                 .defaultWeight()
                 .clickable(titleClickAction(state)),
         )
         if (state.voiceButton) {
-            VoiceButton()
+            VoiceButton(state.look)
             Spacer(GlanceModifier.width(8.dp))
         }
         AddButton(state)
@@ -340,12 +365,12 @@ private fun WidgetHeader(state: TaskWidgetState) {
 
 /** Adds a task by voice without opening the app ([VoiceAddActivity]). */
 @Composable
-private fun VoiceButton() {
+private fun VoiceButton(look: WidgetLook) {
     Box(
         modifier = GlanceModifier
-            .height(36.dp)
-            .width(46.dp)
-            .cornerRadius(18.dp)
+            .height(buttonHeightDp(look).dp)
+            .width(buttonWidthDp(look).dp)
+            .cornerRadius((buttonHeightDp(look) / 2).dp)
             .background(GlanceTheme.colors.secondaryContainer)
             .clickable(actionStartActivity<VoiceAddActivity>()),
         contentAlignment = Alignment.Center,
@@ -353,7 +378,7 @@ private fun VoiceButton() {
         Image(
             provider = ImageProvider(R.drawable.ic_widget_mic),
             contentDescription = "Add a task by voice",
-            modifier = GlanceModifier.size(36.dp),
+            modifier = GlanceModifier.size(buttonIconDp(look).dp),
             colorFilter = ColorFilter.tint(GlanceTheme.colors.onSecondaryContainer),
         )
     }
@@ -371,9 +396,9 @@ private fun AddButton(state: TaskWidgetState) {
     }
     Box(
         modifier = GlanceModifier
-            .height(36.dp)
-            .width(46.dp)
-            .cornerRadius(18.dp)
+            .height(buttonHeightDp(state.look).dp)
+            .width(buttonWidthDp(state.look).dp)
+            .cornerRadius((buttonHeightDp(state.look) / 2).dp)
             .background(GlanceTheme.colors.primary)
             .clickable(action),
         contentAlignment = Alignment.Center,
@@ -381,7 +406,7 @@ private fun AddButton(state: TaskWidgetState) {
         Image(
             provider = ImageProvider(R.drawable.ic_widget_add),
             contentDescription = "Add task",
-            modifier = GlanceModifier.size(36.dp),
+            modifier = GlanceModifier.size(buttonIconDp(state.look).dp),
             colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimary),
         )
     }
@@ -393,7 +418,7 @@ private fun WidgetTaskRow(task: WidgetTaskItem, look: WidgetLook) {
     Row(
         modifier = GlanceModifier
             .fillMaxWidth()
-            .padding(vertical = look.spacing.rowPaddingDp.dp)
+            .padding(vertical = look.rowPaddingDp.dp)
             .clickable(
                 actionRunCallback<OpenTaskDetailAction>(
                     actionParametersOf(OpenTaskDetailAction.TaskIdKey to task.id)
@@ -405,17 +430,19 @@ private fun WidgetTaskRow(task: WidgetTaskItem, look: WidgetLook) {
         if (projectColor != null) {
             Box(
                 modifier = GlanceModifier
-                    .width(6.dp)
-                    .height(28.dp)
-                    .cornerRadius(3.dp)
+                    .width(4.dp)
+                    .height(tickTouchDp(look).dp)
+                    .cornerRadius(2.dp)
                     .background(projectColor),
             ) {}
-            Spacer(modifier = GlanceModifier.width(8.dp))
+            Spacer(modifier = GlanceModifier.width(6.dp))
         }
+        val tick = tickTouchDp(look)
+        val circle = look.tickShape == WidgetTickShape.CIRCLE
         Box(
             modifier = GlanceModifier
-                .size(36.dp)
-                .cornerRadius(18.dp)
+                .size(tick.dp)
+                .cornerRadius(if (circle) (tick / 2).dp else 6.dp)
                 .clickable(
                     actionRunCallback<ToggleTaskCallback>(
                         actionParametersOf(ToggleTaskCallback.TaskIdKey to task.id)
@@ -425,21 +452,25 @@ private fun WidgetTaskRow(task: WidgetTaskItem, look: WidgetLook) {
         ) {
             Image(
                 provider = ImageProvider(
-                    if (task.done) R.drawable.ic_widget_circle_checked
-                    else R.drawable.ic_widget_circle_unchecked
+                    when {
+                        task.done && circle -> R.drawable.ic_widget_circle_checked
+                        task.done -> R.drawable.ic_widget_box_checked
+                        circle -> R.drawable.ic_widget_circle_unchecked
+                        else -> R.drawable.ic_widget_box_unchecked
+                    }
                 ),
                 contentDescription = if (task.done) "Completed" else "Mark complete",
-                modifier = GlanceModifier.size(22.dp),
+                modifier = GlanceModifier.size(tickImageDp(look).dp),
                 colorFilter = if (task.done) null else ColorFilter.tint(GlanceTheme.colors.outline),
             )
         }
-        Spacer(modifier = GlanceModifier.width(12.dp))
+        Spacer(modifier = GlanceModifier.width(tickGapDp(look).dp))
         Column(modifier = GlanceModifier.defaultWeight()) {
             Text(
                 text = task.title,
                 style = TextStyle(
                     color = GlanceTheme.colors.onSurface,
-                    fontSize = look.text.line1.points(WidgetLine.TASK).sp,
+                    fontSize = look.taskPoints.sp,
                 ),
                 maxLines = 1,
             )
@@ -458,7 +489,7 @@ private fun WidgetTaskRow(task: WidgetTaskItem, look: WidgetLook) {
                     text = listOf(dateLabel, nameLabel).filter { it.isNotEmpty() }.joinToString("  ·  "),
                     style = TextStyle(
                         color = if (DateUtils.isOverdue(task.dueDate)) overdueColor else GlanceTheme.colors.onSurfaceVariant,
-                        fontSize = look.text.line2.points(WidgetLine.DETAILS).sp,
+                        fontSize = look.detailsPoints.sp,
                     ),
                     maxLines = 1,
                 )

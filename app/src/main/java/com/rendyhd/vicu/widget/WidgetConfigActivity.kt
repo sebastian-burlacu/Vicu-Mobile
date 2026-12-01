@@ -21,12 +21,14 @@ import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -126,11 +128,6 @@ private fun ConfigScreen(
     var customLists by remember { mutableStateOf<List<CustomList>>(emptyList()) }
     var selectedConfig by remember { mutableStateOf(WidgetConfig()) }
     var configLoaded by remember { mutableStateOf(false) }
-    val sizeChoices = listOf(
-        WidgetTextSize.SMALL to "Small",
-        WidgetTextSize.MEDIUM to "Medium",
-        WidgetTextSize.LARGE to "Large",
-    )
 
     LaunchedEffect(appWidgetId) {
         selectedConfig = WidgetConfigStore.getConfig(context, appWidgetId) ?: WidgetConfig()
@@ -170,31 +167,28 @@ private fun ConfigScreen(
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
             SectionLabel("Text")
-            ChipChoice(
-                label = "Title size",
-                options = sizeChoices,
-                selected = selectedConfig.look.text.title,
-                onSelect = {
+            PointStepper(
+                label = "Title",
+                value = selectedConfig.look.titlePoints,
+                onValue = {
                     selectedConfig =
-                        selectedConfig.copy(look = selectedConfig.look.copy(text = selectedConfig.look.text.copy(title = it)))
+                        selectedConfig.copy(look = selectedConfig.look.copy(titlePoints = WidgetLook.points(it)))
                 },
             )
-            ChipChoice(
-                label = "Task text size",
-                options = sizeChoices,
-                selected = selectedConfig.look.text.line1,
-                onSelect = {
+            PointStepper(
+                label = "Task text",
+                value = selectedConfig.look.taskPoints,
+                onValue = {
                     selectedConfig =
-                        selectedConfig.copy(look = selectedConfig.look.copy(text = selectedConfig.look.text.copy(line1 = it)))
+                        selectedConfig.copy(look = selectedConfig.look.copy(taskPoints = WidgetLook.points(it)))
                 },
             )
-            ChipChoice(
-                label = "Date and project text size",
-                options = sizeChoices,
-                selected = selectedConfig.look.text.line2,
-                onSelect = {
+            PointStepper(
+                label = "Date and project text",
+                value = selectedConfig.look.detailsPoints,
+                onValue = {
                     selectedConfig =
-                        selectedConfig.copy(look = selectedConfig.look.copy(text = selectedConfig.look.text.copy(line2 = it)))
+                        selectedConfig.copy(look = selectedConfig.look.copy(detailsPoints = WidgetLook.points(it)))
                 },
             )
             ChipChoice(
@@ -210,15 +204,22 @@ private fun ConfigScreen(
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
             SectionLabel("Rows")
+            PointStepper(
+                label = "Space around each task (dp)",
+                value = selectedConfig.look.rowPaddingDp,
+                range = WidgetLook.MIN_ROW_PADDING..WidgetLook.MAX_ROW_PADDING,
+                onValue = {
+                    selectedConfig = selectedConfig.copy(look = selectedConfig.look.copy(rowPaddingDp = WidgetLook.rowPadding(it)))
+                },
+            )
             ChipChoice(
-                label = "Space between tasks",
+                label = "Tick mark",
                 options = listOf(
-                    WidgetRowSpacing.ROOMY to "Roomy",
-                    WidgetRowSpacing.NORMAL to "Normal",
-                    WidgetRowSpacing.TIGHT to "Tight",
+                    WidgetTickShape.CIRCLE to "Circle",
+                    WidgetTickShape.CHECKBOX to "Checkbox",
                 ),
-                selected = selectedConfig.look.spacing,
-                onSelect = { selectedConfig = selectedConfig.copy(look = selectedConfig.look.copy(spacing = it)) },
+                selected = selectedConfig.look.tickShape,
+                onSelect = { selectedConfig = selectedConfig.copy(look = selectedConfig.look.copy(tickShape = it)) },
             )
             SwitchRow(
                 label = "Line between tasks",
@@ -372,6 +373,55 @@ private fun <T> ChipChoice(
                 )
             }
         }
+    }
+}
+
+/**
+ * A point size, set the way a document editor does it: drag it, or step it one point at a time.
+ * [range] defaults to text points; the row-spacing control reuses it for dp.
+ */
+@Composable
+private fun PointStepper(
+    label: String,
+    value: Int,
+    onValue: (Int) -> Unit,
+    range: IntRange = WidgetLook.MIN_POINTS..WidgetLook.MAX_POINTS,
+) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = "$value",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(horizontal = 12.dp),
+            )
+            StepperButton(symbol = "−", enabled = value > range.first) { onValue(value - 1) }
+            StepperButton(symbol = "+", enabled = value < range.last) { onValue(value + 1) }
+        }
+        Slider(
+            value = value.toFloat(),
+            onValueChange = { onValue(it.toInt()) },
+            valueRange = range.first.toFloat()..range.last.toFloat(),
+            steps = range.last - range.first - 1,
+        )
+    }
+}
+
+@Composable
+private fun StepperButton(symbol: String, enabled: Boolean, onClick: () -> Unit) {
+    FilledTonalIconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.padding(start = 4.dp),
+    ) {
+        Text(symbol, style = MaterialTheme.typography.titleLarge)
     }
 }
 

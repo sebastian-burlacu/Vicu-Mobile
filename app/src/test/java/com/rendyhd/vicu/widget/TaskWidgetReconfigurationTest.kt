@@ -90,13 +90,12 @@ class TaskWidgetReconfigurationTest {
     @Test
     fun `an appearance change keeps the rows and reaches the drawing`() {
         val look = WidgetLook(
-            text = WidgetTextSizes(
-                title = WidgetTextSize.LARGE,
-                line1 = WidgetTextSize.SMALL,
-                line2 = WidgetTextSize.SMALL,
-            ),
+            titlePoints = 22,
+            taskPoints = 11,
+            detailsPoints = 10,
             titleWeight = WidgetTitleWeight.BOLD,
-            spacing = WidgetRowSpacing.TIGHT,
+            rowPaddingDp = 0,
+            tickShape = WidgetTickShape.CHECKBOX,
             dividers = true,
             projectColors = true,
             projectNames = true,
@@ -118,20 +117,22 @@ class TaskWidgetReconfigurationTest {
     }
 
     @Test
-    fun `the sizes a widget had before these options are its Medium line`() {
-        // A saved config or state from before the options exist draws exactly as it used to.
-        assertEquals(18, WidgetTextSize.MEDIUM.points(WidgetLine.TITLE))
-        assertEquals(14, WidgetTextSize.MEDIUM.points(WidgetLine.TASK))
-        assertEquals(11, WidgetTextSize.MEDIUM.points(WidgetLine.DETAILS))
-        assertEquals(16, WidgetTextSize.SMALL.points(WidgetLine.TITLE))
-        assertEquals(17, WidgetTextSize.LARGE.points(WidgetLine.TASK))
+    fun `point sizes and row padding stay inside the range the stepper offers`() {
+        assertEquals(17, WidgetLook.DEFAULT.titlePoints)
+        assertEquals(13, WidgetLook.DEFAULT.taskPoints)
+        assertEquals(11, WidgetLook.DEFAULT.detailsPoints)
+        assertEquals(8, WidgetLook.points(1))
+        assertEquals(32, WidgetLook.points(200))
+        assertEquals(13, WidgetLook.points(13))
+        assertEquals(0, WidgetLook.rowPadding(-4))
+        assertEquals(12, WidgetLook.rowPadding(99))
         val config = Json.decodeFromString<WidgetConfig>("""{"viewType":"TODAY"}""")
         assertEquals(WidgetLook.DEFAULT, config.look)
     }
 
     @Test
     fun `the look survives the Glance state round trip and the logged out state`() {
-        val look = WidgetLook(text = WidgetTextSizes(line1 = WidgetTextSize.LARGE), showCount = true)
+        val look = WidgetLook(taskPoints = 10, showCount = true)
         val config = WidgetConfig(WidgetViewType.INBOX, "", "Inbox", transparentBackground = true, look = look)
         val state = cachedState.withConfig(config)
 

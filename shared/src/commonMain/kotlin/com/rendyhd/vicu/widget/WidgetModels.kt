@@ -33,57 +33,27 @@ data class WidgetTaskItem(
     val done: Boolean = false,
 )
 
-/** A size's line: `MEDIUM` is what that line drew before these options existed. */
-@Serializable
-enum class WidgetLine { TITLE, TASK, DETAILS }
-
-/** One text size, set per line in the Configure screen. */
-@Serializable
-enum class WidgetTextSize {
-    SMALL, MEDIUM, LARGE;
-
-    /** The points this size draws on [line]. */
-    fun points(line: WidgetLine): Int = when (line) {
-        WidgetLine.TITLE -> 18
-        WidgetLine.TASK -> 14
-        WidgetLine.DETAILS -> 11
-    } + when (this) {
-        SMALL -> -2
-        MEDIUM -> 0
-        LARGE -> 3
-    }
-}
-
 /** The weight of the widget's title. */
 @Serializable
 enum class WidgetTitleWeight { REGULAR, MEDIUM, BOLD }
 
-/** Space between task rows; [rowPaddingDp] is its vertical padding. */
+/** How a row is ticked off: the round mark the app uses, or a box, which reads denser. */
 @Serializable
-enum class WidgetRowSpacing {
-    ROOMY, NORMAL, TIGHT;
+enum class WidgetTickShape { CIRCLE, CHECKBOX }
 
-    val rowPaddingDp: Int get() = when (this) {
-        ROOMY -> 4
-        NORMAL -> 6
-        TIGHT -> 2
-    }
-}
-
-/** The title, line 1 (the task) and line 2 (its due date) each have their own size. */
-@Serializable
-data class WidgetTextSizes(
-    val title: WidgetTextSize = WidgetTextSize.MEDIUM,
-    val line1: WidgetTextSize = WidgetTextSize.MEDIUM,
-    val line2: WidgetTextSize = WidgetTextSize.MEDIUM,
-)
-
-/** How a widget draws, per instance; [DEFAULT] is how widgets looked before these options existed. */
+/**
+ * How a widget draws, per instance. Text sizes are point sizes, set per line, the way a document
+ * editor does it, and the tick and header buttons are sized from them rather than fixed.
+ */
 @Serializable
 data class WidgetLook(
-    val text: WidgetTextSizes = WidgetTextSizes(),
+    val titlePoints: Int = 17,
+    val taskPoints: Int = 13,
+    val detailsPoints: Int = 11,
     val titleWeight: WidgetTitleWeight = WidgetTitleWeight.MEDIUM,
-    val spacing: WidgetRowSpacing = WidgetRowSpacing.ROOMY,
+    /** Empty space above and below each task row, in dp; 0 puts the rows flush. */
+    val rowPaddingDp: Int = 2,
+    val tickShape: WidgetTickShape = WidgetTickShape.CIRCLE,
     val dividers: Boolean = false,
     val projectColors: Boolean = false,
     val projectNames: Boolean = false,
@@ -91,6 +61,15 @@ data class WidgetLook(
 ) {
     companion object {
         val DEFAULT = WidgetLook()
+
+        const val MIN_POINTS = 8
+        const val MAX_POINTS = 32
+        const val MIN_ROW_PADDING = 0
+        const val MAX_ROW_PADDING = 12
+
+        fun points(value: Int) = value.coerceIn(MIN_POINTS, MAX_POINTS)
+
+        fun rowPadding(value: Int) = value.coerceIn(MIN_ROW_PADDING, MAX_ROW_PADDING)
     }
 }
 
