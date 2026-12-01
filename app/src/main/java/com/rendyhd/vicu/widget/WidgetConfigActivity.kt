@@ -5,7 +5,10 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,15 +16,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -40,11 +46,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.lifecycle.lifecycleScope
 import com.rendyhd.vicu.data.local.CustomListStore
@@ -128,17 +138,38 @@ private fun ConfigScreen(
     var customLists by remember { mutableStateOf<List<CustomList>>(emptyList()) }
     var selectedConfig by remember { mutableStateOf(WidgetConfig()) }
     var configLoaded by remember { mutableStateOf(false) }
+    var cached by remember { mutableStateOf<TaskWidgetState?>(null) }
+    var schemes by remember { mutableStateOf<WidgetSchemes?>(null) }
+    val dark = isSystemInDarkTheme()
 
     LaunchedEffect(appWidgetId) {
         selectedConfig = WidgetConfigStore.getConfig(context, appWidgetId) ?: WidgetConfig()
         configLoaded = true
         projects = projectDao.getAllSync().filter { it.parentProjectId == 0L }
         customLists = customListStore.getAll().first()
+        // The rows the widget already has, so the preview shows real tasks where they exist.
+        runCatching {
+            val glanceId = GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId)
+            TaskWidgetStateDefinition.parseState(getAppWidgetState(context, TaskWidgetStateDefinition, glanceId))
+        }.onSuccess { cached = it }
+        // The colours the widget will actually be drawn with, including the device-colours setting.
+        runCatching { schemes = loadWidgetSchemes(context) }
     }
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text("Configure Widget") })
+            Column {
+                TopAppBar(title = { Text("Configure Widget") })
+                // Pinned, so every option below shows its effect without leaving to look at the widget.
+                Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    WidgetPreview(
+                        config = selectedConfig,
+                        cached = cached,
+                        scheme = schemes?.let { if (dark) it.dark else it.light } ?: MaterialTheme.colorScheme,
+                        dark = dark,
+                    )
+                }
+            }
         },
         bottomBar = {
             Button(
@@ -200,6 +231,14 @@ private fun ConfigScreen(
                 ),
                 selected = selectedConfig.look.titleWeight,
                 onSelect = { selectedConfig = selectedConfig.copy(look = selectedConfig.look.copy(titleWeight = it)) },
+                // Each chip spells its own word at that weight, so the choice shows what it means.
+                labelWeight = {
+                    when (it) {
+                        WidgetTitleWeight.REGULAR -> FontWeight.Normal
+                        WidgetTitleWeight.MEDIUM -> FontWeight.Medium
+                        WidgetTitleWeight.BOLD -> FontWeight.Bold
+                    }
+                },
             )
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
@@ -360,6 +399,7 @@ private fun <T> ChipChoice(
     options: List<Pair<T, String>>,
     selected: T,
     onSelect: (T) -> Unit,
+    labelWeight: (T) -> FontWeight = { FontWeight.Normal },
 ) {
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
         Text(text = label, style = MaterialTheme.typography.bodyLarge)
@@ -368,7 +408,9 @@ private fun <T> ChipChoice(
                 FilterChip(
                     selected = value == selected,
                     onClick = { onSelect(value) },
-                    label = { Text(name) },
+                    label = {
+                        Text(name, fontWeight = labelWeight(value), fontSize = 15.sp)
+                    },
                     modifier = Modifier.padding(end = 8.dp),
                 )
             }
@@ -380,6 +422,7 @@ private fun <T> ChipChoice(
  * A point size, set the way a document editor does it: drag it, or step it one point at a time.
  * [range] defaults to text points; the row-spacing control reuses it for dp.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PointStepper(
     label: String,
@@ -408,20 +451,42 @@ private fun PointStepper(
         Slider(
             value = value.toFloat(),
             onValueChange = { onValue(it.toInt()) },
+            // The default thumb is a pill as tall as the whole row and dwarfs the label beside it.
+            modifier = Modifier.height(24.dp),
             valueRange = range.first.toFloat()..range.last.toFloat(),
             steps = range.last - range.first - 1,
+            thumb = {
+                Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
+                )
+            },
         )
     }
 }
 
+/** A small square step button: no circle sticking above or below the label row. */
 @Composable
 private fun StepperButton(symbol: String, enabled: Boolean, onClick: () -> Unit) {
-    FilledTonalIconButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.padding(start = 4.dp),
+    Box(
+        modifier = Modifier
+            .size(30.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(
+                if (enabled) MaterialTheme.colorScheme.secondaryContainer
+                else MaterialTheme.colorScheme.surfaceContainerHighest,
+            )
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(symbol, style = MaterialTheme.typography.titleLarge)
+        Text(
+            text = symbol,
+            style = MaterialTheme.typography.titleMedium,
+            color = if (enabled) MaterialTheme.colorScheme.onSecondaryContainer
+            else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

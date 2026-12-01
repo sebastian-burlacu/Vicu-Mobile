@@ -73,6 +73,37 @@ data class WidgetLook(
     }
 }
 
+/**
+ * The sizes a look draws at. Everything scales from the point sizes so the rows stay as tight as the
+ * text: a fixed tick beside small text costs a line of tasks. Shared by the Android widget and the
+ * Configure screen's preview so what you set is what you see.
+ */
+
+/** The tick mark itself, never wider than the task text beside it, never smaller than a visible ring. */
+fun tickImageDp(look: WidgetLook): Int = look.taskPoints.coerceIn(12, 24)
+
+/** The clickable square around the tick; it never shrinks below something a thumb finds. */
+fun tickTouchDp(look: WidgetLook): Int = (tickImageDp(look) + 6).coerceIn(24, 34)
+
+/** The gap between the tick and the text. */
+fun tickGapDp(look: WidgetLook): Int = if (look.taskPoints >= 14) 8 else 6
+
+/** The + and microphone buttons follow the title, so a small title does not crowd the rows. */
+fun buttonHeightDp(look: WidgetLook): Int = (look.titlePoints + 6).coerceIn(26, 36)
+
+fun buttonWidthDp(look: WidgetLook): Int = buttonHeightDp(look) + 8
+
+fun buttonIconDp(look: WidgetLook): Int = buttonHeightDp(look) - 8
+
+/** The room inside the widget's rounded background; flush rows pack this too. */
+fun outerPaddingDp(look: WidgetLook): Int = if (look.rowPaddingDp == 0) 10 else 14
+
+/** The gap under the header row. */
+fun headerGapDp(look: WidgetLook): Int = if (look.rowPaddingDp == 0) 2 else 6
+
+/** Whether a divider goes under the [index]th of [count] rows: never under the last one. */
+fun showDivider(index: Int, count: Int): Boolean = index < count - 1
+
 @Serializable
 data class TaskWidgetState(
     val viewType: WidgetViewType = WidgetViewType.TODAY,

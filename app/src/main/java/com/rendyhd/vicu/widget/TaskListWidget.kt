@@ -24,7 +24,7 @@ import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.lazy.LazyColumn
-import androidx.glance.appwidget.lazy.items
+import androidx.glance.appwidget.lazy.itemsIndexed
 import androidx.glance.appwidget.provideContent
 import androidx.glance.ColorFilter
 import androidx.glance.Image
@@ -99,7 +99,7 @@ private val overdueColor = ColorProvider(
 )
 
 /** The vector drawable of a priority mark (docs/design-system-v1.md), or null when none is shown. */
-private fun priorityMarkDrawable(priority: Int): Int? = when (priority) {
+internal fun priorityMarkDrawable(priority: Int): Int? = when (priority) {
     1 -> R.drawable.ic_priority_bars_1
     2 -> R.drawable.ic_priority_bars_2
     3 -> R.drawable.ic_priority_bars_3
@@ -134,7 +134,7 @@ private fun glanceWeight(weight: WidgetTitleWeight) = when (weight) {
 }
 
 /** A project's colour from how Vikunja stores it (`#rrggbb` or `#aarrggbb`); null when it has none. */
-private fun parseProjectColor(hex: String): Color? {
+internal fun parseProjectColor(hex: String): Color? {
     val body = hex.trim().removePrefix("#")
     val full = when (body.length) {
         6 -> "ff$body"
@@ -143,31 +143,6 @@ private fun parseProjectColor(hex: String): Color? {
     }
     return full.toLongOrNull(16)?.let { Color(it) }
 }
-
-/**
- * The tick's size follows the task text it stands beside: a fixed 22 dp circle next to 14 sp text
- * dominated the row and cost a line of tasks, so the mark is drawn from the points beside it.
- */
-internal fun tickImageDp(look: WidgetLook): Int = look.taskPoints.coerceIn(12, 24)
-
-/** The clickable square around the tick; it never shrinks below something a thumb finds. */
-internal fun tickTouchDp(look: WidgetLook): Int = (tickImageDp(look) + 6).coerceIn(24, 34)
-
-/** The gap between the tick and the text. */
-internal fun tickGapDp(look: WidgetLook): Int = if (look.taskPoints >= 14) 8 else 6
-
-/** The + and microphone buttons follow the title, so a small title does not crowd the rows. */
-internal fun buttonHeightDp(look: WidgetLook): Int = (look.titlePoints + 6).coerceIn(26, 36)
-
-internal fun buttonWidthDp(look: WidgetLook): Int = buttonHeightDp(look) + 8
-
-internal fun buttonIconDp(look: WidgetLook): Int = buttonHeightDp(look) - 8
-
-/** The room inside the widget's rounded background; packing the rows also packs this. */
-internal fun outerPaddingDp(look: WidgetLook): Int = if (look.rowPaddingDp == 0) 10 else 14
-
-/** The gap under the header row. */
-internal fun headerGapDp(look: WidgetLook): Int = if (look.rowPaddingDp == 0) 2 else 6
 
 // Action callbacks for deep linking
 class OpenTaskEntryAction : ActionCallback {
@@ -323,15 +298,19 @@ private fun ScrollableWidget(state: TaskWidgetState) {
             }
         } else {
             LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
-                items(state.tasks, itemId = { it.id }) { task ->
-                    WidgetTaskRow(task, state.look)
-                    if (state.look.dividers) {
-                        Box(
-                            modifier = GlanceModifier
-                                .fillMaxWidth()
-                                .height(1.dp)
-                                .background(GlanceTheme.colors.outline),
-                        ) {}
+                itemsIndexed(state.tasks, itemId = { _, task -> task.id }) { index, task ->
+                    // Row plus its divider as one item: emitted as separate items the line landed on
+                    // top of the text, and the last row grew a line with nothing under it.
+                    Column(modifier = GlanceModifier.fillMaxWidth()) {
+                        WidgetTaskRow(task, state.look)
+                        if (state.look.dividers && showDivider(index, state.tasks.size)) {
+                            Box(
+                                modifier = GlanceModifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(GlanceTheme.colors.outline),
+                            ) {}
+                        }
                     }
                 }
             }
