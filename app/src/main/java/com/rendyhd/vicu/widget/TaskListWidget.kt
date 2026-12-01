@@ -302,7 +302,10 @@ private fun ScrollableWidget(state: TaskWidgetState) {
             ) {
                 Text(
                     text = error,
-                    style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 14.sp),
+                    style = TextStyle(
+                        color = GlanceTheme.colors.onSurfaceVariant,
+                        fontSize = state.look.taskPoints.sp,
+                    ),
                 )
             }
         } else if (state.tasks.isEmpty()) {
@@ -312,7 +315,10 @@ private fun ScrollableWidget(state: TaskWidgetState) {
             ) {
                 Text(
                     text = if (state.lastUpdated.isEmpty()) "Loading..." else "No tasks",
-                    style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 14.sp),
+                    style = TextStyle(
+                        color = GlanceTheme.colors.onSurfaceVariant,
+                        fontSize = state.look.taskPoints.sp,
+                    ),
                 )
             }
         } else {
